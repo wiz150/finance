@@ -1,0 +1,2 @@
+-keepattributes *Annotation*,InnerClasses,EnclosingMethod
+-dontwarn androidx.mlkit.****
