@@ -42,8 +42,9 @@ teks sintetis, memproses dengan ML Kit, dan memastikan hasilnya masuk ke parser.
 menambah transaksi manual dan mengecek saldo.
 
 Hasil terakhir: 6 unit test lolos; 2 instrumented test lolos di emulator (OCR pipeline +
-manual add/saldo). APK release x86_64 dipasang dan ditambah manual di emulator
-(`Saldo Rp -25.000`). OCR pada release memakai kode yang sama dan build R8; hasil OCR
+manual add/saldo). APK release x86_64 (build final) dipasang; manual +50.000 dan
+-10.000 -> "Saldo Rp 40.000", ringkasan Rp 50.000/Rp 10.000 dan riwayat dua baris benar.
+OCR pada release memakai kode yang sama dan build R8; hasil OCR
 pada release belum diulang dengan foto nyata.
 
 ## Status
