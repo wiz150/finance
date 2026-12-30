@@ -26,6 +26,12 @@ Saldo dihitung dari transaksi (tidak ada saldo terpisah).
   otomatis saat ke background (dan saat dibuka ulang). Layar kunci memakai FLAG_SECURE.
   Setup PIN saat pertama kali; tanpa PIN, aplikasi meminta setup.
 
+## Rilis
+- v1.1.0: https://github.com/wiz150/finance/releases/tag/v1.1.0 (3 APK per ABI; kunci app PIN,
+  budget, pencarian/filter, kategori custom, kandidat OCR). Release v1.0.1 masih ada.
+- Install: `adb install Finance-v1.1.0-arm64-v8a.apk` (HP modern) atau armeabi-v7a (32-bit);
+  x86_64 untuk emulator. `dist/` lokal berisi salinan (di-gitignore).
+
 ## Bangun
 Prasyarat: JDK 17, Android SDK 34 (platform + build-tools 34.0.0), Gradle 8.x.
 Di mesin ini sudah ada di `/home/dana/android-tools`.
