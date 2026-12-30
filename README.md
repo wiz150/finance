@@ -11,6 +11,21 @@ Saldo dihitung dari transaksi (tidak ada saldo terpisah).
 - Export CSV semua transaksi lewat SAF (tanpa gambar; foto tetap di HP).
 - Tanpa akun/server/sync/backup cloud. `allowBackup=false` karena data finansial pribadi.
 
+## Fitur 1.1.0
+- **Budget per kategori per bulan:** ATUR BUDGET -> pilih kategori -> masukkan limit;
+  tampilkan penggunaan bulan ini, persentase, dan peringatan "melebihi". Budget disimpan
+  per bulan (`budgets` di Room) dan hilang/rubah per kategori bila diubah ke 0.
+- **Cari & filter transaksi:** kolom pencarian mencocokkan catatan, kategori, jumlah, dan
+  tanggal; filter Semua/Pengeluaran/Pemasukan. Keduanya dipakai bersamaan.
+- **Kategori custom:** tombol "Tambah" pada halaman transaksi menambah kategori pemasukan/
+  pengeluaran; kategori tersimpan di SharedPreferences dan muncul di transaksi serta budget.
+- **OCR lebih praktis:** bila OCR menemukan beberapa angka, dialog "Pilih jumlah dari OCR"
+  menampilkan kandidat; catatan OCR yang seperti kode/barcode (mis. 516160626EXPOS29) tidak
+  dipakai sebagai catatan.
+- **Kunci aplikasi:** PIN 4-6 digit (PBKDF2, salt acak) di `LockActivity`; aplikasi terkunci
+  otomatis saat ke background (dan saat dibuka ulang). Layar kunci memakai FLAG_SECURE.
+  Setup PIN saat pertama kali; tanpa PIN, aplikasi meminta setup.
+
 ## Bangun
 Prasyarat: JDK 17, Android SDK 34 (platform + build-tools 34.0.0), Gradle 8.x.
 Di mesin ini sudah ada di `/home/dana/android-tools`.
@@ -41,18 +56,29 @@ Kalau `gradlew` belum ada, generate dulu: `gradle wrapper --gradle-version 8.7`.
 teks sintetis, memproses dengan ML Kit, dan memastikan hasilnya masuk ke parser. Uji Espresso
 menambah transaksi manual dan mengecek saldo.
 
-Hasil terakhir: 6 unit test lolos; 2 instrumented test lolos di emulator (OCR pipeline +
-manual add/saldo). APK release x86_64 1.0.1 dipasang; manual +50.000 dan
--10.000 -> "Saldo Rp 40.000", ringkasan Rp 50.000/Rp 10.000 dan riwayat dua baris benar.
-Uji foto struk asli: OCR mengisi 203000, 30 Des 2026, Pengeluaran/Belanja; disimpan
--> "Saldo Rp -203.000". Catatan OCR bisa menghasilkan kode (mis. 516160626EXPOS29);
-periksa/betul sebelum simpan.
+Hasil terakhir: 7 unit test lolos (`OcrParserTest`); 2 instrumented test lolos di emulator
+(OCR pipeline + manual add/saldo). Uji manual 1.1.0 di emulator release x86_64:
+- PIN setup/lock: buka aplikasi -> SETEL PIN 1234; background -> kembali -> layar kunci;
+  masukkan PIN -> berakhir.
+- Manual: belanja Rp 20.000 -> "Saldo Rp -20.000".
+- Budget: Belanja Rp 50.000; setelah belanja Rp 20.000 tampil "Rp 20.000 dari Rp 50.000
+  (40%)"; setelah OCR Rp 203.000 tampil "Rp 223.000 dari Rp 50.000 (melebihi Rp 173.000)".
+- Pencarian "uji" memfilter ke transaksi uji; filter Pengeluaran/Pemasukan bekerja.
+- Kategori custom "Kue" muncul di transaksi dan budget (debug).
+- Foto struk asli di release: OCR -> dialog kandidat -> pilih Rp 203.000 -> simpan; riwayat
+  menampilkan BCA / Pengeluaran / Belanja / 30 Des 2026 / -Rp 203.000; budget ikut update.
+Catatan OCR bisa tetap menghasilkan kode/noise; periksa/betul sebelum simpan.
 
 ## Status
-- Build debug/release 1.0.1 lolos, lint vital release lolos.
-- Data: Room `finance.db`; foto di `filesDir/receipts`.
-- Uji foto galeri: diperbaiki `ImageStore` (copy URI ke file temp, decode bounds, baru simpan versi resized); release 1.0.1 lolos untuk struk 203.000.
+- Build debug/release 1.1.0 lolos; lint vital release lolos; 7 unit + 2 instrumented lolos.
+- Data: Room `finance.db` (transaksi + budgets per bulan); foto di `filesDir/receipts`.
+- Kunci app: PIN di SharedPreferences (PBKDF2), terkunci saat background; `FLAG_SECURE` di
+  layar kunci. Setup PIN di pertama kali; tidak ada ganti PIN (kalau lupa, uninstall/clear
+  data akan menghapus transaksi/foto).
+- Uji foto galeri/struk: `ImageStore` copy URI -> temp -> resize; release 1.1.0 lolos untuk
+  struk 203.000 dan kandidat OCR. Kategori custom diuji debug.
 - Export CSV belum diuji lewat SAF manual (kode sederhana, belum dijalankan).
+- Kamera fisik/hardware emulator belum diuji end-to-end; galeri/struk tervalidasi.
 - Keystore release ada di `keystore/` (di-gitignore); simpan/backup.
 
 ## Catatan OCR

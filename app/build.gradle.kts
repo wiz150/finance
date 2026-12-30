@@ -20,8 +20,8 @@ android {
     applicationId = "id.prtflio.finance"
     minSdk = 24
     targetSdk = 34
-    versionCode = 2
-    versionName = "1.0.1"
+    versionCode = 3
+    versionName = "1.1.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables {
       useSupportLibrary = true
@@ -90,6 +90,7 @@ dependencies {
   implementation("androidx.fragment:fragment:1.6.2")
   implementation("androidx.recyclerview:recyclerview:1.3.2")
   implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+  implementation("androidx.lifecycle:lifecycle-process:2.8.7")
   implementation("androidx.room:room-runtime:2.6.1")
   implementation("androidx.room:room-ktx:2.6.1")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")

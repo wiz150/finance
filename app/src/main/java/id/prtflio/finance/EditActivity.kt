@@ -1,9 +1,11 @@
 package id.prtflio.finance
 
 import android.app.DatePickerDialog
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -18,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import id.prtflio.finance.data.CategoryStore
 import id.prtflio.finance.data.FinanceRepository
 import id.prtflio.finance.data.ImageStore
 import id.prtflio.finance.data.Transaction
@@ -25,6 +28,7 @@ import id.prtflio.finance.ocr.OcrParser
 import id.prtflio.finance.ocr.OcrScanner
 import id.prtflio.finance.ocr.ParsedOcr
 import id.prtflio.finance.ui.formatDate
+import id.prtflio.finance.ui.rupiah
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,6 +56,7 @@ class EditActivity : ComponentActivity() {
   private var currentImagePath: String? = null
   private var existing: Transaction? = null
   private var busy = false
+  private var lockStarted = false
   private var pendingCameraFile: File? = null
 
   private val galleryLauncher = registerForActivityResult(
@@ -109,12 +114,27 @@ class EditActivity : ComponentActivity() {
     }
     btnSave.setOnClickListener { save() }
     btnDelete.setOnClickListener { confirmDelete() }
+    findViewById<android.widget.Button>(R.id.btnAddCategory).setOnClickListener { addCategory() }
 
     if (editId > 0L) {
       loadExisting()
     } else {
       updateDateButton()
       updateCategories()
+    }
+
+    if (!AppLock.unlocked) {
+      lockStarted = true
+      startActivity(Intent(this, LockActivity::class.java))
+      return
+    }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    if (!AppLock.unlocked && !lockStarted) {
+      lockStarted = true
+      startActivity(Intent(this, LockActivity::class.java))
     }
   }
 
@@ -160,15 +180,37 @@ class EditActivity : ComponentActivity() {
 
   private fun updateCategories(preferred: String? = null) {
     val income = radioIncome.isChecked
-    val options = if (income) {
-      listOf("Gaji", "Bonus", "Lainnya")
-    } else {
-      listOf("Belanja", "Makan", "Transport", "Tagihan", "Lainnya")
-    }
-    val list = if (preferred != null && preferred !in options) options + preferred else options
-    spinnerCategory.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, list)
-    val index = if (preferred != null) list.indexOf(preferred) else -1
+    val options = if (income) CategoryStore.incomes(this) else CategoryStore.expenses(this)
+    spinnerCategory.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, options)
+    val index = if (preferred != null) options.indexOf(preferred) else -1
     spinnerCategory.setSelection(if (index >= 0) index else 0)
+  }
+
+  private fun addCategory() {
+    val input = EditText(this).apply {
+      hint = "Nama kategori"
+      inputType = InputType.TYPE_CLASS_TEXT
+    }
+    val type = if (radioIncome.isChecked) "Pemasukan" else "Pengeluaran"
+    android.app.AlertDialog.Builder(this)
+      .setTitle("Tambah kategori $type")
+      .setView(input)
+      .setPositiveButton("Tambah") { _, _ ->
+        val name = input.text.toString().trim()
+        if (name.isEmpty()) {
+          toast("Masukkan nama kategori")
+          return@setPositiveButton
+        }
+        val existing = if (radioIncome.isChecked) CategoryStore.incomes(this) else CategoryStore.expenses(this)
+        if (name in existing) {
+          toast("Kategori sudah ada")
+          return@setPositiveButton
+        }
+        if (radioIncome.isChecked) CategoryStore.addIncome(this, name) else CategoryStore.addExpense(this, name)
+        updateCategories(name)
+      }
+      .setNegativeButton("Batal", null)
+      .show()
   }
 
   private fun takePhoto() {
@@ -235,8 +277,18 @@ class EditActivity : ComponentActivity() {
     if (index >= 0) spinnerCategory.setSelection(index)
 
     if (parsed.candidates.size > 1) {
-      tvOcrStatus.text = "OCR: ${parsed.candidates.size} jumlah terdeteksi; periksa yang dipilih."
+      showAmountDialog(parsed.candidates, parsed.amount)
     }
+  }
+
+  private fun showAmountDialog(candidates: List<Long>, selected: Long?) {
+    val choices = (listOfNotNull(selected) + candidates).distinct().sortedDescending()
+    val items = choices.map { rupiah(it) }.toTypedArray()
+    android.app.AlertDialog.Builder(this)
+      .setTitle("Pilih jumlah dari OCR")
+      .setItems(items) { _, which -> etAmount.setText(choices[which].toString()) }
+      .setNegativeButton("Batal", null)
+      .show()
   }
 
   private fun save() {

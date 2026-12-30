@@ -20,14 +20,22 @@ import org.hamcrest.Matchers.containsString
 class MainFlowTest {
 
   @Before
-  fun clearDatabase() {
+  fun clearDatabaseAndLock() {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     context.deleteDatabase("finance.db")
+    context.getSharedPreferences("lock", android.content.Context.MODE_PRIVATE)
+      .edit().clear().commit()
   }
 
   @Test
   fun addManualExpenseUpdatesBalance() {
     ActivityScenario.launch(MainActivity::class.java).use {
+      Thread.sleep(500)
+      onView(withId(R.id.etPin)).perform(typeText("1234"))
+      onView(withId(R.id.etPinConfirm)).perform(typeText("1234"))
+      onView(withId(R.id.btnLock)).perform(click())
+      Thread.sleep(500)
+
       onView(withId(R.id.btnManual)).perform(click())
       onView(withId(R.id.etAmount)).perform(typeText("25000"), closeSoftKeyboard())
       onView(withId(R.id.etNote)).perform(typeText("uji belanja"))

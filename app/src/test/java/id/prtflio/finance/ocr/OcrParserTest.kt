@@ -73,4 +73,11 @@ class OcrParserTest {
     assertEquals(10_000L, parsed.amount)
     assertNull(parsed.type)
   }
+
+  @Test
+  fun skipsBarcodeLikeNote() {
+    val parsed = OcrParser.parseOcr("516160626EXPOS29\nMINI MARKET\nTOTAL Rp 22.000")
+    assertEquals("MINI MARKET", parsed.note)
+    assertTrue(parsed.candidates.contains(22_000L))
+  }
 }

@@ -163,7 +163,15 @@ object OcrParser {
         .replace("IDR", "", ignoreCase = true)
         .trim()
       val numericOnly = withoutCurrency.all { it.isDigit() || it == '.' || it == ',' || it == '-' || it == '/' }
-      !numericOnly && !dateIso.containsMatchIn(line) && !dateNumeric.containsMatchIn(line)
+      !numericOnly && !dateIso.containsMatchIn(line) && !dateNumeric.containsMatchIn(line) && !isCodeLike(line)
     }
+  }
+
+  private fun isCodeLike(line: String): Boolean {
+    val compact = line.replace(" ", "")
+    return compact.length >= 8 &&
+      compact.all { it.isLetterOrDigit() } &&
+      compact.any { it.isDigit() } &&
+      line.none { it.isWhitespace() }
   }
 }

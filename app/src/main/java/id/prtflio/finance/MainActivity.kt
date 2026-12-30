@@ -4,17 +4,23 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import id.prtflio.finance.data.FinanceRepository
 import id.prtflio.finance.data.Transaction
 import id.prtflio.finance.ui.TransactionAdapter
+import id.prtflio.finance.ui.formatDate
 import id.prtflio.finance.ui.rupiah
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,6 +37,10 @@ class MainActivity : ComponentActivity() {
   private lateinit var tvMonth: TextView
   private lateinit var tvEmpty: TextView
   private lateinit var recycler: RecyclerView
+  private lateinit var etSearch: EditText
+  private lateinit var spinnerFilter: Spinner
+  private val allItems = mutableListOf<Transaction>()
+  private var lockStarted = false
 
   private val exportLauncher = registerForActivityResult(
     ActivityResultContracts.CreateDocument("text/csv")
@@ -55,6 +65,8 @@ class MainActivity : ComponentActivity() {
     tvMonth = findViewById(R.id.tvMonth)
     tvEmpty = findViewById(R.id.tvEmpty)
     recycler = findViewById(R.id.recycler)
+    etSearch = findViewById(R.id.etSearch)
+    spinnerFilter = findViewById(R.id.spinnerFilter)
 
     adapter = TransactionAdapter { transaction ->
       startActivity(
@@ -74,15 +86,48 @@ class MainActivity : ComponentActivity() {
         Intent(this, EditActivity::class.java).putExtra("mode", "manual")
       )
     }
+    findViewById<Button>(R.id.btnBudget).setOnClickListener {
+      startActivity(Intent(this, BudgetActivity::class.java))
+    }
+    etSearch.doAfterTextChanged { render() }
+    spinnerFilter.adapter = ArrayAdapter(
+      this,
+      android.R.layout.simple_spinner_dropdown_item,
+      listOf("Semua", "Pengeluaran", "Pemasukan")
+    )
+    spinnerFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+      override fun onItemSelected(
+        parent: AdapterView<*>?,
+        view: View?,
+        position: Int,
+        id: Long
+      ) {
+        render()
+      }
+
+      override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+    }
     findViewById<Button>(R.id.btnExport).setOnClickListener {
       exportLauncher.launch("finance-export-${LocalDate.now()}.csv")
     }
 
+    if (!AppLock.unlocked) {
+      lockStarted = true
+      startActivity(Intent(this, LockActivity::class.java))
+      return
+    }
     load()
   }
 
   override fun onResume() {
     super.onResume()
+    if (!AppLock.unlocked) {
+      if (!lockStarted) {
+        lockStarted = true
+        startActivity(Intent(this, LockActivity::class.java))
+      }
+      return
+    }
     load()
   }
 
@@ -94,11 +139,40 @@ class MainActivity : ComponentActivity() {
       val (income, expense) = repo.monthSummary(prefix)
       tvBalance.text = "Saldo ${rupiah(balance)}"
       tvMonth.text = "Bulan ini: ${rupiah(income)} / ${rupiah(expense)}"
-      adapter.submitList(list)
-      val empty = list.isEmpty()
-      tvEmpty.visibility = if (empty) View.VISIBLE else View.GONE
-      recycler.visibility = if (empty) View.GONE else View.VISIBLE
+      allItems.clear()
+      allItems.addAll(list)
+      render()
     }
+  }
+
+  private fun render() {
+    val query = etSearch.text.toString()
+    val typeFilter = when (spinnerFilter.selectedItem) {
+      "Pengeluaran" -> "EXPENSE"
+      "Pemasukan" -> "INCOME"
+      else -> "ALL"
+    }
+    val filtered = allItems.filter { matches(it, query, typeFilter) }
+    adapter.submitList(filtered)
+    tvEmpty.text = if (allItems.isEmpty()) "Belum ada transaksi" else "Tidak ada hasil"
+    val showEmpty = filtered.isEmpty()
+    tvEmpty.visibility = if (showEmpty) View.VISIBLE else View.GONE
+    recycler.visibility = if (showEmpty) View.GONE else View.VISIBLE
+  }
+
+  private fun matches(transaction: Transaction, query: String, typeFilter: String): Boolean {
+    val q = query.trim().lowercase()
+    val typeOk = when (typeFilter) {
+      "EXPENSE" -> transaction.type == "EXPENSE"
+      "INCOME" -> transaction.type == "INCOME"
+      else -> true
+    }
+    if (!typeOk) return false
+    if (q.isEmpty()) return true
+    return transaction.note.contains(q, true) ||
+      transaction.category.contains(q, true) ||
+      transaction.amount.toString().contains(q) ||
+      formatDate(transaction.date).contains(q, true)
   }
 
   private suspend fun writeExport(uri: Uri): Boolean {

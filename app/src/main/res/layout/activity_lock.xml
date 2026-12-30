@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="#FFFFFF"
+  android:gravity="center"
+  android:orientation="vertical"
+  android:padding="28dp">
+
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Finance"
+    android:textSize="28sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:gravity="center"
+    android:text="Kunci aplikasi"
+    android:textSize="16sp" />
+
+  <EditText
+    android:id="@+id/etPin"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="32dp"
+    android:autofillHints="password"
+    android:gravity="center"
+    android:imeOptions="actionDone"
+    android:inputType="numberPassword"
+    android:maxLength="6"
+    android:hint="PIN" />
+
+  <EditText
+    android:id="@+id/etPinConfirm"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:autofillHints="password"
+    android:gravity="center"
+    android:imeOptions="actionDone"
+    android:inputType="numberPassword"
+    android:maxLength="6"
+    android:hint="Konfirmasi PIN"
+    android:visibility="gone" />
+
+  <Button
+    android:id="@+id/btnLock"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:text="Buka" />
+
+  <TextView
+    android:id="@+id/tvStatus"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:gravity="center"
+    android:textColor="#B3261E"
+    android:textSize="14sp" />
+</LinearLayout>

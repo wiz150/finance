@@ -53,6 +53,35 @@
       android:text="@string/manual" />
   </LinearLayout>
 
+  <Button
+    android:id="@+id/btnBudget"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:text="Atur Budget" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:orientation="horizontal">
+
+    <EditText
+      android:id="@+id/etSearch"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:hint="Cari transaksi..."
+      android:importantForAutofill="no"
+      android:inputType="text" />
+
+    <Spinner
+      android:id="@+id/spinnerFilter"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp" />
+  </LinearLayout>
+
   <TextView
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
