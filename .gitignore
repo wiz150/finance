@@ -9,5 +9,6 @@ keystore/
 *.keystore
 store.properties
 dist/
+struk/
 .properties
 .DS_Store

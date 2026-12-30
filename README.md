@@ -42,14 +42,16 @@ teks sintetis, memproses dengan ML Kit, dan memastikan hasilnya masuk ke parser.
 menambah transaksi manual dan mengecek saldo.
 
 Hasil terakhir: 6 unit test lolos; 2 instrumented test lolos di emulator (OCR pipeline +
-manual add/saldo). APK release x86_64 (build final) dipasang; manual +50.000 dan
+manual add/saldo). APK release x86_64 1.0.1 dipasang; manual +50.000 dan
 -10.000 -> "Saldo Rp 40.000", ringkasan Rp 50.000/Rp 10.000 dan riwayat dua baris benar.
-OCR pada release memakai kode yang sama dan build R8; hasil OCR
-pada release belum diulang dengan foto nyata.
+Uji foto struk asli: OCR mengisi 203000, 30 Des 2026, Pengeluaran/Belanja; disimpan
+-> "Saldo Rp -203.000". Catatan OCR bisa menghasilkan kode (mis. 516160626EXPOS29);
+periksa/betul sebelum simpan.
 
 ## Status
-- Build debug/release lolos, lint vital release lolos.
+- Build debug/release 1.0.1 lolos, lint vital release lolos.
 - Data: Room `finance.db`; foto di `filesDir/receipts`.
+- Uji foto galeri: diperbaiki `ImageStore` (copy URI ke file temp, decode bounds, baru simpan versi resized); release 1.0.1 lolos untuk struk 203.000.
 - Export CSV belum diuji lewat SAF manual (kode sederhana, belum dijalankan).
 - Keystore release ada di `keystore/` (di-gitignore); simpan/backup.
 

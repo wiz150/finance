@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
@@ -15,25 +16,46 @@ object ImageStore {
   fun saveFromUri(context: Context, uri: Uri): File {
     val dir = File(context.filesDir, "receipts").apply { mkdirs() }
     val target = File(dir, "${UUID.randomUUID()}.jpg")
-    val resolver = context.contentResolver
-
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-      ?: throw IOException("Tidak bisa membuka foto")
-
-    val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, MAX_DIM, MAX_DIM)
-    val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-      ?: throw IOException("Gagal membuka gambar")
-
-    FileOutputStream(target).use { out ->
-      if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)) {
-        target.delete()
-        throw IOException("Gagal menyimpan foto")
+    val temp = File.createTempFile("ocr_", ".jpg", context.cacheDir)
+    var saved = false
+    try {
+      val resolver = context.contentResolver
+      val descriptor = resolver.openAssetFileDescriptor(uri, "r")
+      if (descriptor != null) {
+        descriptor.use { fd ->
+          FileInputStream(fd.fileDescriptor).use { input ->
+            temp.outputStream().use { out -> input.copyTo(out) }
+          }
+        }
+      } else {
+        val input = resolver.openInputStream(uri)
+          ?: throw IOException("Tidak bisa membuka foto")
+        input.use { it.copyTo(temp.outputStream()) }
       }
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(temp.absolutePath, bounds)
+      if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        throw IOException("Gambar kosong atau rusak")
+      }
+
+      val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, MAX_DIM, MAX_DIM)
+      val options = BitmapFactory.Options().apply { inSampleSize = sample }
+      val bitmap = BitmapFactory.decodeFile(temp.absolutePath, options)
+        ?: throw IOException("Gagal membuka gambar")
+
+      FileOutputStream(target).use { out ->
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)) {
+          target.delete()
+          throw IOException("Gagal menyimpan foto")
+        }
+      }
+      bitmap.recycle()
+      saved = true
+      return target
+    } finally {
+      temp.delete()
+      if (!saved) target.delete()
     }
-    bitmap.recycle()
-    return target
   }
 
   fun loadBitmap(path: String, maxDim: Int = 1200): Bitmap? {
