@@ -48,11 +48,15 @@ Saldo dihitung dari transaksi (tidak ada saldo terpisah).
   dijalankan di emulator karena DocumentsUI menampilkan baris file sebagai nonaktif.
 
 ## Rilis
+- v1.2.1: https://github.com/wiz150/finance/releases/tag/v1.2.1 (31 Des 2026). Hotfix
+  crash upgrade 1.0.0/1.1.0: migration `budgets` dibuat tanpa indeks unique yang diharapkan
+  Room; kini dibuat dengan `index_budgets_month_category`. Update di atas app yang ada,
+  jangan uninstall. 17 unit lolos; build/lint lolos.
 - v1.2.0: https://github.com/wiz150/finance/releases/tag/v1.2.0 (31 Des 2026). 17 unit
   test lolos; APK per ABI: arm64-v8a, armeabi-v7a, x86_64.
 - v1.1.0: https://github.com/wiz150/finance/releases/tag/v1.1.0 (3 APK per ABI; kunci app PIN,
   budget, pencarian/filter, kategori custom, kandidat OCR). Release v1.0.1 masih ada.
-- Install: `adb install Finance-v1.2.0-arm64-v8a.apk` (HP modern) atau armeabi-v7a (32-bit);
+- Install: `adb install Finance-v1.2.1-arm64-v8a.apk` (HP modern) atau armeabi-v7a (32-bit);
   x86_64 untuk emulator. `dist/` lokal berisi salinan (di-gitignore).
 
 ## Bangun
