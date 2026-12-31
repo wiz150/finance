@@ -132,7 +132,11 @@ class EditActivity : ComponentActivity() {
 
   override fun onResume() {
     super.onResume()
-    if (!AppLock.unlocked && !lockStarted) {
+    if (AppLock.unlocked) {
+      lockStarted = false
+      return
+    }
+    if (!lockStarted) {
       lockStarted = true
       startActivity(Intent(this, LockActivity::class.java))
     }

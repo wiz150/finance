@@ -10,7 +10,11 @@ class FinanceApp : Application() {
     super.onCreate()
     ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
       override fun onStop(owner: LifecycleOwner) {
-        AppLock.unlocked = false
+        AutoLock.onStop(this@FinanceApp)
+      }
+
+      override fun onStart(owner: LifecycleOwner) {
+        AutoLock.onStart()
       }
     })
   }

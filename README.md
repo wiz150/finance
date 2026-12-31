@@ -26,6 +26,27 @@ Saldo dihitung dari transaksi (tidak ada saldo terpisah).
   otomatis saat ke background (dan saat dibuka ulang). Layar kunci memakai FLAG_SECURE.
   Setup PIN saat pertama kali; tanpa PIN, aplikasi meminta setup.
 
+## Fitur 1.2.0
+- **Backup/restore ZIP:** transaksi + foto + kategori disimpan dalam satu ZIP lewat SAF.
+  Restore meminta konfirmasi lalu mengganti semua data; foto disalin ulang ke
+  `filesDir/receipts`. Uji: backup 3 transaksi + 1 foto, tambah transaksi uji, restore -
+  saldo dan data kembali seperti backup.
+- **Jadwal transaksi berulang:** jadwal bulanan (tanggal 1-31, tipe, kategori, catatan).
+  Bisa tambah/ubah/hapus di halaman Jadwal; transaksi dibuat otomatis saat jadwal jatuh
+  tempo atau tombol "Buat Jadwal Bulan Ini". Uji: jadwal gaji Rp 500.000 hari 31
+  menghasilkan transaksi dan menaikkan saldo.
+- **Laporan:** pilih bulan, lihat pemasukan/pengeluaran/saldo, rincian pengeluaran per
+  kategori dengan persen dan bar, plus tren enam bulan. Uji: 2026-12 menampilkan
+  Rp 500.000 / Rp 223.000 / saldo Rp 277.000 dan kategori Belanja 100%.
+- **Kunci lebih fleksibel:** PIN tetap 4-6 digit; tombol sidikji/face ditambahkan di layar
+  kunci. Auto-lock diatur di Setelan: segera, 30 detik, 1 menit, 5 menit. Uji: background
+  30 detik -> layar kunci; setelah unlock -> background lagi -> tetap terkunci.
+- **Import CSV:** parser mendukung header, tanggal `YYYY-MM-DD`/`DD/MM/YYYY`/`DD-MM-YYYY`,
+  jumlah `Rp`/titik/koma, catatan ber-koma yang diparse dengan kutip, dan baris invalid
+  di-skip. Import menambah kategori dan menolak duplikat berdasarkan tanggal/tipe/jumlah/
+  kategori/catatan; foto tidak diimpor. Parser 4 unit test lolos; UI impor belum sempat
+  dijalankan di emulator karena DocumentsUI menampilkan baris file sebagai nonaktif.
+
 ## Rilis
 - v1.1.0: https://github.com/wiz150/finance/releases/tag/v1.1.0 (3 APK per ABI; kunci app PIN,
   budget, pencarian/filter, kategori custom, kandidat OCR). Release v1.0.1 masih ada.
@@ -75,16 +96,28 @@ Hasil terakhir: 7 unit test lolos (`OcrParserTest`); 2 instrumented test lolos d
   menampilkan BCA / Pengeluaran / Belanja / 30 Des 2026 / -Rp 203.000; budget ikut update.
 Catatan OCR bisa tetap menghasilkan kode/noise; periksa/betul sebelum simpan.
 
+Hasil 1.2.0 (31 Des 2026): 17 unit test lolos (`OcrParserTest` 7, `CsvImportTest` 4,
+`RecurringGeneratorTest` 4, `ReportCalculatorTest` 2). Manual di emulator release x86_64:
+jadwal gaji Rp 500.000 hari 31 -> transaksi masuk, saldo Rp 277.000; laporan 2026-12
+menampilkan Rp 500.000 / Rp 223.000 / saldo Rp 277.000 dan Belanja 100%; backup 3 transaksi
++ 1 foto, restore setelah menambah transaksi uji -> saldo kembali Rp 277.000; auto-lock
+30 detik -> layar kunci, lalu unlock -> background lagi -> terkunci. Export CSV berhasil
+disimpan. Belum dijalankan: UI import CSV (DocumentsUI menonaktifkan baris file di emulator)
+dan biometric runtime (emulator tanpa sidikji/face).
+
 ## Status
-- Build debug/release 1.1.0 lolos; lint vital release lolos; 7 unit + 2 instrumented lolos.
-- Data: Room `finance.db` (transaksi + budgets per bulan); foto di `filesDir/receipts`.
-- Kunci app: PIN di SharedPreferences (PBKDF2), terkunci saat background; `FLAG_SECURE` di
-  layar kunci. Setup PIN di pertama kali; tidak ada ganti PIN (kalau lupa, uninstall/clear
-  data akan menghapus transaksi/foto).
-- Uji foto galeri/struk: `ImageStore` copy URI -> temp -> resize; release 1.1.0 lolos untuk
-  struk 203.000 dan kandidat OCR. Kategori custom diuji debug.
-- Export CSV belum diuji lewat SAF manual (kode sederhana, belum dijalankan).
-- Kamera fisik/hardware emulator belum diuji end-to-end; galeri/struk tervalidasi.
+- Build debug/release 1.2.0 lolos; lint vital release lolos; 17 unit lolos; 2 instrumented
+  test lama lolos. APK release per ABI: arm64 12.747.742 B, armeabi-v7a 8.963.784 B,
+  x86_64 13.739.723 B. Universal dibuang.
+- Data: Room `finance.db` (transaksi, budgets, jadwal); migrasi 2→3 membuat tabel
+  `recurring`; foto di `filesDir/receipts`. Backup/restore ZIP memuat transaksi, foto,
+  dan kategori.
+- Kunci app: PIN di SharedPreferences (PBKDF2), auto-lock 0/30 detik/1/5 menit; biometric
+  ditambahkan bila perangkat mendukung, tapi belum diuji runtime. `FLAG_SECURE` di layar
+  kunci. Setup PIN pertama kali; tanpa ganti PIN (lupa PIN -> uninstall/clear data,
+  data hilang).
+- Uji jadwal/laporan/backup-restore/auto-lock 30 detik lolos di emulator release x86_64.
+  Export CSV berhasil disimpan. Belum diuji: UI import CSV dan biometric runtime.
 - Keystore release ada di `keystore/` (di-gitignore); simpan/backup.
 
 ## Catatan OCR

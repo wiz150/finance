@@ -16,6 +16,24 @@ object CategoryStore {
   fun addExpense(context: Context, name: String) = add(context, EXPENSE, name)
   fun addIncome(context: Context, name: String) = add(context, INCOME, name)
 
+  fun export(context: Context): Map<String, List<String>> = mapOf(
+    EXPENSE to expenses(context),
+    INCOME to incomes(context)
+  )
+
+  fun restore(context: Context, data: Map<String, List<String>>) {
+    val expense = (data[EXPENSE] ?: emptyList())
+      .filter { it !in expenseBase }
+      .toMutableSet()
+    val income = (data[INCOME] ?: emptyList())
+      .filter { it !in incomeBase }
+      .toMutableSet()
+    prefs(context).edit()
+      .putStringSet(EXPENSE, expense)
+      .putStringSet(INCOME, income)
+      .apply()
+  }
+
   private fun combine(base: List<String>, context: Context, type: String): List<String> {
     val custom = custom(context, type)
     return (base + custom).distinct()

@@ -17,6 +17,9 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import id.prtflio.finance.data.BackupManager
+import id.prtflio.finance.data.CategoryStore
+import id.prtflio.finance.data.CsvImport
 import id.prtflio.finance.data.FinanceRepository
 import id.prtflio.finance.data.Transaction
 import id.prtflio.finance.ui.TransactionAdapter
@@ -56,6 +59,101 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+  private val backupLauncher = registerForActivityResult(
+    ActivityResultContracts.CreateDocument("application/zip")
+  ) { uri ->
+    if (uri == null) return@registerForActivityResult
+    lifecycleScope.launch {
+      val ok = withContext(Dispatchers.IO) {
+        val output = contentResolver.openOutputStream(uri) ?: return@withContext false
+        output.use {
+          BackupManager.write(
+            it,
+            repo.getAll(),
+            CategoryStore.export(this@MainActivity)
+          )
+        }
+        true
+      }
+      Toast.makeText(
+        this@MainActivity,
+        if (ok) "Backup berhasil disimpan" else "Gagal membuat backup",
+        Toast.LENGTH_SHORT
+      ).show()
+    }
+  }
+
+  private val restoreLauncher = registerForActivityResult(
+    ActivityResultContracts.GetContent()
+  ) { uri ->
+    if (uri == null) return@registerForActivityResult
+    lifecycleScope.launch {
+      val data = withContext(Dispatchers.IO) {
+        contentResolver.openInputStream(uri)?.use { BackupManager.read(it) }
+      }
+      if (data == null) {
+        Toast.makeText(this@MainActivity, "Backup tidak valid", Toast.LENGTH_SHORT).show()
+        return@launch
+      }
+      val images = data.transactions.count { it.image != null }
+      android.app.AlertDialog.Builder(this@MainActivity)
+        .setTitle("Restore backup?")
+        .setMessage("${data.transactions.size} transaksi dan $images foto. Semua data sekarang akan diganti.")
+        .setPositiveButton("Restore") { _, _ ->
+          lifecycleScope.launch {
+            val ok = repo.restoreBackup(uri, data)
+            Toast.makeText(
+              this@MainActivity,
+              if (ok) "Restore berhasil" else "Gagal restore",
+              Toast.LENGTH_SHORT
+            ).show()
+            if (ok) load()
+          }
+        }
+        .setNegativeButton("Batal", null)
+        .show()
+    }
+  }
+
+  private val importLauncher = registerForActivityResult(
+    ActivityResultContracts.GetContent()
+  ) { uri ->
+    if (uri == null) return@registerForActivityResult
+    lifecycleScope.launch {
+      val text = withContext(Dispatchers.IO) {
+        contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+      } ?: return@launch
+      val result = CsvImport.parse(text)
+      if (result.rows.isEmpty()) {
+        Toast.makeText(this@MainActivity, "Tidak ada baris CSV valid", Toast.LENGTH_SHORT).show()
+        return@launch
+      }
+      android.app.AlertDialog.Builder(this@MainActivity)
+        .setTitle("Import CSV")
+        .setMessage("${result.rows.size} baris siap, ${result.skipped} baris tidak valid.\nFoto tidak diimpor.")
+        .setPositiveButton("Impor") { _, _ ->
+          lifecycleScope.launch {
+            result.rows.forEach { row ->
+              if (row.type == "EXPENSE") {
+                CategoryStore.addExpense(this@MainActivity, row.category)
+              } else {
+                CategoryStore.addIncome(this@MainActivity, row.category)
+              }
+            }
+            val summary = repo.importCsv(result.rows)
+            Toast.makeText(
+              this@MainActivity,
+              "${summary.imported} ditambah, ${summary.duplicates} duplikat",
+              Toast.LENGTH_SHORT
+            ).show()
+            load()
+          }
+        }
+        .setNegativeButton("Batal", null)
+        .show()
+    }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContentView(R.layout.activity_main)
@@ -89,6 +187,16 @@ class MainActivity : ComponentActivity() {
     findViewById<Button>(R.id.btnBudget).setOnClickListener {
       startActivity(Intent(this, BudgetActivity::class.java))
     }
+    findViewById<Button>(R.id.btnJadwal).setOnClickListener {
+      startActivity(Intent(this, RecurringActivity::class.java))
+    }
+    findViewById<Button>(R.id.btnReports).setOnClickListener {
+      startActivity(Intent(this, ReportActivity::class.java))
+    }
+    findViewById<Button>(R.id.btnSettings).setOnClickListener {
+      startActivity(Intent(this, SettingsActivity::class.java))
+    }
+    findViewById<Button>(R.id.btnData).setOnClickListener { showDataDialog() }
     etSearch.doAfterTextChanged { render() }
     spinnerFilter.adapter = ArrayAdapter(
       this,
@@ -121,18 +229,21 @@ class MainActivity : ComponentActivity() {
 
   override fun onResume() {
     super.onResume()
-    if (!AppLock.unlocked) {
-      if (!lockStarted) {
-        lockStarted = true
-        startActivity(Intent(this, LockActivity::class.java))
-      }
+    if (AppLock.unlocked) {
+      lockStarted = false
+      load()
       return
     }
-    load()
+    if (!lockStarted) {
+      lockStarted = true
+      startActivity(Intent(this, LockActivity::class.java))
+    }
   }
 
   private fun load() {
     lifecycleScope.launch {
+      val created = repo.generateRecurring(LocalDate.now())
+      if (created > 0) toast("$created transaksi jadwal dibuat")
       val list = repo.getAll()
       val balance = repo.balance()
       val prefix = YearMonth.now().toString() + "%"
@@ -201,6 +312,31 @@ class MainActivity : ComponentActivity() {
         false
       }
     }
+  }
+
+  private fun toast(message: String) {
+    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+  }
+
+  private fun showDataDialog() {
+    android.app.AlertDialog.Builder(this)
+      .setTitle("Data")
+      .setItems(
+        arrayOf(
+          "Backup ZIP (transaksi + foto)",
+          "Restore ZIP (ganti semua data)",
+          "Import CSV",
+          "Batal"
+        )
+      ) { _, which ->
+        when (which) {
+          0 -> backupLauncher.launch("finance-backup-${LocalDate.now()}.zip")
+          1 -> restoreLauncher.launch("application/zip")
+          2 -> importLauncher.launch("text/csv")
+        }
+      }
+      .setNegativeButton("Batal", null)
+      .show()
   }
 
   private fun csvEscape(value: String): String {

@@ -36,4 +36,7 @@ interface TransactionDao {
 
   @Query("SELECT category, SUM(amount) AS total FROM transactions WHERE type = 'EXPENSE' AND date LIKE :prefix GROUP BY category")
   suspend fun expenseByCategory(prefix: String): List<CategorySpend>
+
+  @Query("DELETE FROM transactions")
+  suspend fun deleteAll()
 }

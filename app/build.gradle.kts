@@ -20,8 +20,8 @@ android {
     applicationId = "id.prtflio.finance"
     minSdk = 24
     targetSdk = 34
-    versionCode = 3
-    versionName = "1.1.0"
+    versionCode = 4
+    versionName = "1.2.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables {
       useSupportLibrary = true
@@ -97,6 +97,7 @@ dependencies {
   ksp("androidx.room:room-compiler:2.6.1")
 
   implementation("com.google.mlkit:text-recognition:16.0.0")
+  implementation("androidx.biometric:biometric:1.1.0")
 
   testImplementation("junit:junit:4.13.2")
   androidTestImplementation("androidx.test.ext:junit:1.2.1")

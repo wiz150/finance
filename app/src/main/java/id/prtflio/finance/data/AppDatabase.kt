@@ -7,10 +7,15 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Transaction::class, Budget::class], version = 2, exportSchema = false)
+@Database(
+  entities = [Transaction::class, Budget::class, RecurringTransaction::class],
+  version = 3,
+  exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
   abstract fun transactionDao(): TransactionDao
   abstract fun budgetDao(): BudgetDao
+  abstract fun recurringDao(): RecurringDao
 
   companion object {
     val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -26,6 +31,22 @@ abstract class AppDatabase : RoomDatabase() {
       }
     }
 
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+      override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+          "CREATE TABLE IF NOT EXISTS recurring (" +
+            "id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, " +
+            "amount INTEGER NOT NULL, " +
+            "type TEXT NOT NULL, " +
+            "category TEXT NOT NULL, " +
+            "note TEXT NOT NULL, " +
+            "day INTEGER NOT NULL, " +
+            "active INTEGER NOT NULL, " +
+            "lastMonth TEXT)"
+        )
+      }
+    }
+
     @Volatile
     private var INSTANCE: AppDatabase? = null
 
@@ -35,7 +56,7 @@ abstract class AppDatabase : RoomDatabase() {
           context.applicationContext,
           AppDatabase::class.java,
           "finance.db"
-        ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
       }
   }
 }

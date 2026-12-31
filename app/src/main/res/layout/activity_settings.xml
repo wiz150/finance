@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical"
+  android:gravity="center"
+  android:padding="28dp">
+
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Setelan"
+    android:textSize="24sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:text="Kunci otomatis saat aplikasi ditutup di belakang"
+    android:textSize="14sp" />
+
+  <Spinner
+    android:id="@+id/spinnerLock"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp" />
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:textColor="#757575"
+    android:textSize="12sp"
+    android:text="PIN tetap dipakai untuk membuka. Sidikji/face muncul di layar kunci jika perangkat mendukung." />
+
+  <Button
+    android:id="@+id/btnBack"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="24dp"
+    android:text="Kembali" />
+</LinearLayout>

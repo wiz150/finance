@@ -26,6 +26,15 @@
       android:name=".BudgetActivity"
       android:exported="false" />
     <activity
+      android:name=".RecurringActivity"
+      android:exported="false" />
+    <activity
+      android:name=".ReportActivity"
+      android:exported="false" />
+    <activity
+      android:name=".SettingsActivity"
+      android:exported="false" />
+    <activity
       android:name=".LockActivity"
       android:exported="false" />
 

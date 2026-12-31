@@ -5,13 +5,17 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import id.prtflio.finance.security.PinVault
 
-class LockActivity : ComponentActivity() {
+class LockActivity : FragmentActivity() {
   private lateinit var etPin: EditText
   private lateinit var etConfirm: EditText
   private lateinit var btnLock: Button
+  private lateinit var btnBiometric: Button
   private lateinit var tvStatus: TextView
   private var setup = false
 
@@ -25,6 +29,7 @@ class LockActivity : ComponentActivity() {
     etPin = findViewById(R.id.etPin)
     etConfirm = findViewById(R.id.etPinConfirm)
     btnLock = findViewById(R.id.btnLock)
+    btnBiometric = findViewById(R.id.btnBiometric)
     tvStatus = findViewById(R.id.tvStatus)
 
     setup = !PinVault.hasPin(this)
@@ -32,10 +37,20 @@ class LockActivity : ComponentActivity() {
       etConfirm.visibility = android.view.View.VISIBLE
       btnLock.text = "Setel PIN"
       tvStatus.text = "Buat PIN 4-6 digit untuk melindungi data."
+      btnBiometric.visibility = android.view.View.GONE
     } else {
       etConfirm.visibility = android.view.View.GONE
       btnLock.text = "Buka"
       tvStatus.text = "Masukkan PIN untuk membuka aplikasi."
+      val canBiometric = BiometricManager.from(this)
+        .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+        BiometricManager.BIOMETRIC_SUCCESS
+      if (canBiometric) {
+        btnBiometric.visibility = android.view.View.VISIBLE
+        btnBiometric.setOnClickListener { authenticateWithBiometric() }
+      } else {
+        btnBiometric.visibility = android.view.View.GONE
+      }
     }
 
     btnLock.setOnClickListener { submit() }
@@ -67,6 +82,30 @@ class LockActivity : ComponentActivity() {
       etPin.setText("")
       etPin.requestFocus()
     }
+  }
+
+  private fun authenticateWithBiometric() {
+    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+      .setTitle("Buka Finance")
+      .setSubtitle("Gunakan sidikji/face")
+      .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+      .setNegativeButtonText("PIN")
+      .build()
+
+    BiometricPrompt(
+      this,
+      ContextCompat.getMainExecutor(this),
+      object : BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+          AppLock.unlock()
+          finish()
+        }
+
+        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+          tvStatus.text = errString.toString()
+        }
+      }
+    ).authenticate(promptInfo)
   }
 
   @Deprecated("Use OnBackPressedDispatcher")
