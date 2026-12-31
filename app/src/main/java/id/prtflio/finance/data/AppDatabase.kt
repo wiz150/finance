@@ -20,13 +20,18 @@ abstract class AppDatabase : RoomDatabase() {
   companion object {
     val MIGRATION_1_2 = object : Migration(1, 2) {
       override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE IF EXISTS budgets")
         db.execSQL(
-          "CREATE TABLE IF NOT EXISTS budgets (" +
+          "CREATE TABLE budgets (" +
             "id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, " +
             "month TEXT NOT NULL, " +
             "category TEXT NOT NULL, " +
-            "maxAmount INTEGER NOT NULL, " +
-            "UNIQUE (month, category))"
+            "maxAmount INTEGER NOT NULL)"
+        )
+        // Room entity expects this exact index name.
+        db.execSQL(
+          "CREATE UNIQUE INDEX IF NOT EXISTS index_budgets_month_category " +
+            "ON budgets(month, category)"
         )
       }
     }
