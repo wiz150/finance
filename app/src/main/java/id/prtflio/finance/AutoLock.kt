@@ -12,7 +12,7 @@ object AutoLock {
 
   fun delayMs(context: Context): Long =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-      .getLong(KEY_DELAY, 0L)
+      .getLong(KEY_DELAY, 5 * 60 * 1000L)
 
   fun setDelay(context: Context, delayMs: Long) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
